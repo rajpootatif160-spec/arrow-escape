@@ -1,0 +1,14 @@
+{
+  "name": "arrow-escape",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "gen": "node scripts/gen-levels.mjs",
+    "test:solve": "node tests/solve.mjs"
+  },
+  "dependencies": { "@fontsource/fredoka": "^5.3.0" },
+  "devDependencies": { "playwright": "^1.65.2", "vite": "^8.4.1" }
+}
