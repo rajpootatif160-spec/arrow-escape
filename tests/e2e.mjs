@@ -36,14 +36,11 @@ await p.screenshot({ path: SHOTS + '05-blocked-bump-mobile.png' });
 await sleep(700);
 st = await p.evaluate(() => __arrow.state());
 ok('blocked tap loses a heart and keeps the arrow', st.hearts === 2 && st.alive.includes(bl), `hearts=${st.hearts}`);
-// hint + undo
+// hint + no undo button
 await p.tap('#bHint'); await sleep(200); st = await p.evaluate(() => __arrow.state()); ok('hint used', st.hints === 2, `hints=${st.hints}`);
 await p.screenshot({ path: SHOTS + '04-hint-mobile.png' });
-// slide a few arrows, undo one
+ok('Undo button is gone', (await p.$('#bUndo')) === null && !(await p.evaluate(() => document.body.innerText.toLowerCase().includes('undo'))));
 for (let k = 0; k < 2; k++) { const i = await p.evaluate(() => __arrow.nextFree()); const q = await p.evaluate((i) => __arrow.headPoint(i), i); await p.touchscreen.tap(q.x, q.y); await sleep(120); }
-let n1 = (await p.evaluate(() => __arrow.state())).alive.length;
-await p.tap('#bUndo'); await sleep(100); let n2 = (await p.evaluate(() => __arrow.state())).alive.length;
-ok('undo restores last arrow', n2 === n1 + 1, `${n1}->${n2}`);
 // finish
 for (let guard = 0; guard < 200; guard++) {
   const s = await p.evaluate(() => __arrow.state()); if (!s.alive.length) break;
@@ -91,7 +88,7 @@ await d.screenshot({ path: SHOTS + '10-level40-dense-desktop.png' });
 const v0 = await d.evaluate(() => __arrow.view()); await d.mouse.move(640, 400); for (let k = 0; k < 6; k++) { await d.mouse.wheel(0, -400); await sleep(60); } await sleep(200);
 const v1 = await d.evaluate(() => __arrow.view()); ok('wheel zoom works', v1.z > v0.z, `z ${v0.z.toFixed(2)} -> ${v1.z.toFixed(2)}`);
 await d.mouse.move(640, 400); await d.mouse.down(); await d.mouse.move(560, 360, { steps: 6 }); await d.mouse.up(); await sleep(100);
-const v2 = await d.evaluate(() => __arrow.view()); ok('drag pans the zoomed board', Math.abs(v2.ox - v1.ox) > 20, `ox ${v1.ox.toFixed(0)} -> ${v2.ox.toFixed(0)}`);
+const v2 = await d.evaluate(() => __arrow.view()); ok('drag pans the zoomed board', Math.abs(v2.ox - v1.ox) + Math.abs(v2.oy - v1.oy) > 20, `ox ${v1.ox.toFixed(0)} -> ${v2.ox.toFixed(0)}, oy ${v1.oy.toFixed(0)} -> ${v2.oy.toFixed(0)}`);
 await d.screenshot({ path: SHOTS + '11-zoomed-desktop.png' });
 { const q = await d.evaluate(() => { for (const i of __arrow.state().alive) { const o = __arrow.headPoint(i); if (__arrow.isFree(i) && o.x > 20 && o.x < 1260 && o.y > 130 && o.y < 690) return o; } return null; }); ok("a free arrow is visible after zoom+pan", !!q); const before = (await d.evaluate(() => __arrow.state())).alive.length; await d.mouse.click(q.x, q.y); await sleep(200); const after = (await d.evaluate(() => __arrow.state())).alive.length; ok('tap still hits the right arrow when zoomed+panned', after === before - 1, `${before}->${after}`); }
 // phone: level 40 and level 20

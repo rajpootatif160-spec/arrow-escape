@@ -9,7 +9,6 @@ import { sfx, isMuted, setMuted, isMusic, setMusic, unlock } from './sound.js';
 const $ = (s, r = document) => r.querySelector(s);
 const ICON = {
   back: '<svg viewBox="0 0 24 24"><path d="M15.5 4.5 8 12l7.5 7.5-2 2L4 12l9.5-9.5z"/></svg>',
-  undo: '<svg viewBox="0 0 24 24"><path d="M12.5 5c-2.4 0-4.6.9-6.2 2.4L3 4v8h8L7.8 8.8A7 7 0 0 1 12.5 7c3.2 0 5.9 2.2 6.8 5.2l2.3-.8A9.2 9.2 0 0 0 12.5 5z"/></svg>',
   hint: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zM9 20h6v1.5a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 21.5z"/></svg>',
   restart: '<svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 7.7 10h-2.1A6 6 0 1 1 12 6c1.7 0 3.1.7 4.2 1.8L13 11h8V3l-2.9 2.9A8 8 0 0 0 12 4z"/></svg>',
   sound: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
@@ -52,7 +51,6 @@ app.innerHTML = `
   <div id="boardwrap"><canvas id="board"></canvas><div id="zoomBox"><button class="ibtn" id="zIn" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" aria-label="Zoom out">&minus;</button></div></div>
   <div class="tip" id="tip"></div>
   <div class="bar">
-    <button class="tool" id="bUndo">${ICON.undo}<span>Undo</span></button>
     <button class="tool" id="bHint">${ICON.hint}<span>Hint</span><b class="cnt" id="hintCnt">3</b></button>
     <button class="tool" id="bRestart">${ICON.restart}<span>Restart</span></button>
   </div>
@@ -107,7 +105,7 @@ const ease = (t) => t * t;
 function startLevel(id) {
   const L = levels.find((l) => l.id === id); if (!L) return;
   const arrows = L.arrows.map((a, i) => ({ ...a, i, anim: null, gone: false, path: buildPath(a, L) }));
-  G = { L, arrows, alive: new Set(arrows.map((a) => a.i)), hearts: 3, hints: 3, history: [], over: false, hint: null, hintUntil: 0, shake: 0, flash: null, total: arrows.length };
+  G = { L, arrows, alive: new Set(arrows.map((a) => a.i)), hearts: 3, hints: 3, over: false, hint: null, hintUntil: 0, shake: 0, flash: null, total: arrows.length };
   $('#gLv').textContent = `Level ${id}`;
   $('#tip').textContent = id <= 3 ? 'Tap an arrow to slide it out the way its head points. If something is in the way you lose a heart. Pinch to zoom, drag to move.' : '';
   $('#mWin').classList.remove('on'); $('#mLose').classList.remove('on');
@@ -135,7 +133,7 @@ function layout() {
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * DPR); cv.height = Math.round(ch * DPR);
   fx.width = innerWidth * DPR; fx.height = innerHeight * DPR;
   if (!G.viewInit || G.viewW !== cw || G.viewH !== ch) { view = { z: 1, ox: (cw - W0) / 2, oy: (ch - H0) / 2 }; G.viewInit = true; G.viewW = cw; G.viewH = ch; }
-  clampView(); $('#zoomBox').style.display = G.L.rows * G.L.cols > 120 ? 'flex' : 'none';
+  buildSil(); clampView(); $('#zoomBox').style.display = G.L.rows * G.L.cols > 120 ? 'flex' : 'none';
 }
 function clampView() {
   const sw = W0 * view.z, sh = H0 * view.z;
@@ -150,7 +148,15 @@ function renderHud() {
   $('#hearts').innerHTML = [0, 1, 2].map((i) => HEART(i >= G.hearts ? 'lost' : '')).join('');
   $('#prog').textContent = `${G.total - G.alive.size}/${G.total}`;
   $('#hintCnt').textContent = G.hints; $('#bHint').disabled = G.hints <= 0 || G.over || !G.alive.size;
-  $('#bUndo').disabled = !G.history.length || G.over;
+}
+let sil = null;   // faint vector silhouette of the mystery shape, pre-rendered behind the arrows
+function buildSil() {
+  const L = G.L, sh = SHAPES[L.shape], S = Math.min(3, DPR * 1.5); const cvs = document.createElement('canvas'); cvs.width = Math.ceil(W0 * S); cvs.height = Math.ceil(H0 * S); const c = cvs.getContext('2d');
+  const k = L.N * cell; c.setTransform(S * k, 0, 0, S * k, S * (0.5 - L.c0) * cell, S * (0.5 - L.r0) * cell);
+  const path = (p) => { c.beginPath(); if (p.t === 'c') c.arc(p.x, p.y, p.r, 0, 7); else if (p.t === 'e') c.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, 7); else if (p.t === 'r') c.rect(p.x, p.y, p.w, p.h); else { p.pts.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b))); c.closePath(); } };
+  for (const p of sh.prims) { c.globalCompositeOperation = p.op === '+' ? 'source-over' : 'destination-out'; c.fillStyle = '#000'; path(p); c.fill(); }
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#eceff6'; c.fillRect(0, 0, cvs.width, cvs.height);
+  sil = { cvs, w: W0, h: H0 };
 }
 const toCanvas = (cx, cy) => [(cx + 0.5) * cell, (cy + 0.5) * cell]; // board cell coords -> css px (0.5 cell margin)
 
@@ -176,6 +182,7 @@ function draw(now) {
   const { rows, cols } = G.L; const W = W0, H = H0;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, cw, ch);
   ctx.setTransform(DPR * view.z, 0, 0, DPR * view.z, DPR * view.ox, DPR * view.oy);
+  if (sil) ctx.drawImage(sil.cvs, 0, 0, sil.w, sil.h);
   if (G.shake > now) { const k = (G.shake - now) / 300; ctx.save(); ctx.translate(Math.sin(now / 18) * 4 * k, 0); }
   const sx = G.shake > now ? 1 : 0;
   // hint pulse
@@ -254,7 +261,7 @@ function tapArrow(i) {
   if (i < 0 || !G.alive.has(i)) return; const now = performance.now(); const a = G.arrows[i];
   const b = blocker(G.L, i, G.alive);
   if (G.hint === i) G.hint = null;
-  if (b.by === -1) { G.alive.delete(i); G.history.push(i); a.anim = { type: 'slide', t0: now }; sfx.slide(); renderHud(); }
+  if (b.by === -1) { G.alive.delete(i); a.anim = { type: 'slide', t0: now }; sfx.slide(); renderHud(); }
   else {
     sfx.tap(); G.hearts--; a.anim = { type: 'bump', t0: now, gap: b.gap, by: b.by }; renderHud();
     const hs = $('#hearts').children; if (hs[G.hearts]) hs[G.hearts].classList.add('hit'); setTimeout(() => sfx.heart(), 180);
@@ -283,9 +290,6 @@ $('#wMap').onclick = () => { click(); show('map'); };
 $('#lRetry').onclick = () => { click(); startLevel(G.L.id); };
 $('#lMap').onclick = () => { click(); show('map'); };
 $('#bRestart').onclick = () => { sfx.click(); startLevel(G.L.id); };
-$('#bUndo').onclick = () => {
-  if (!G || G.over || !G.history.length) return; const i = G.history.pop(); const a = G.arrows[i]; a.gone = false; a.anim = null; G.alive.add(i); sfx.undo(); renderHud();
-};
 $('#bHint').onclick = () => {
   if (!G || G.over || G.hints <= 0) return; const s = solve({ ...G.L, arrows: G.L.arrows.map((a, i) => (G.alive.has(i) ? a : { cells: [[-9, -9]], dir: 0 })) });
   const pick = s.order.find((i) => G.alive.has(i)); if (pick === undefined) return;
@@ -296,6 +300,7 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') show('map'); });
 /* ---------- test hooks (read-only helpers for headless tests) ---------- */
 window.__arrow = {
   levels: () => levels.length,
+  start: (id) => startLevel(id),
   state: () => (G ? { id: G.L.id, hearts: G.hearts, alive: [...G.alive], total: G.total, over: G.over, hints: G.hints, won: !!G.won } : null),
   // page coordinates of the centre of an arrow's head cell
   headPoint: (i) => { const a = G.arrows[i]; const h = a.cells[a.cells.length - 1]; const [x, y] = w2p((h[1] + 1) * cell, (h[0] + 1) * cell); return { x, y }; },

@@ -5,9 +5,9 @@ A cute mobile-first puzzle: arrows are packed into a hidden **mystery shape**. T
 **Play:** https://rajpootatif160-spec.github.io/arrow-escape/
 
 ## Features
-- 40 levels, 24 mystery shapes (house, heart, star, cat, fish, rocket, ghost, letters, ...) on grids from 14x14 up to 30x30 cells
+- 40 levels, 27 mystery shapes (heart, star, house, moon, apple, tree, gem, cloud, snowman, bell, mushroom, cat, crown, paw print, key, ghost, duck, umbrella, rocket, butterfly, flower, letters ...) on grids from 18 up to 30 cells, with a faint grey silhouette behind the arrows
 - Thin dark single-stroke arrows that wind through the grid like a maze (median 5 cells, up to 29), small sharp heads, light clean theme. The last straight run before every head is at least 2 cells, so a head never sits right after a bend
-- Hearts (3 per level), 1-3 stars, hints (3 per level, orange highlight), undo, restart, pinch / wheel / +/- zoom and drag-to-pan
+- Hearts (3 per level), 1-3 stars, hints (3 per level, orange highlight), restart, pinch / wheel / +/- zoom and drag-to-pan
 - Level map with progress saved in localStorage; sounds (CC0) and optional generative music
 
 ## Every level is solvable
@@ -16,7 +16,7 @@ Levels are built by reverse construction (`src/gen.js`): arrows are created in r
 ```
 npm run gen         # regenerate src/levels.json (deterministic seeds)
 npm run test:solve  # solver check over all shipped levels
-node tests/e2e.mjs  # Playwright: real taps through level 1, bump, hint, undo, lose, persistence, screenshots
+node tests/e2e.mjs  # Playwright: real taps through level 1, bump, hint, lose, persistence, screenshots
 ```
 
 ## Credits

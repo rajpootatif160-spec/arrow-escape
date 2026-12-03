@@ -60,7 +60,7 @@ export function generate({ shape, N, mean = 8, cap = 20, bias = 0, seed = 1 }) {
     for (const [r, c] of cells) { U.delete(r * 1000 + c); owner.set(r * 1000 + c, idx); }
     arrows.push({ cells, dir: d });
   }
-  const level = { shape, N, rows: ras.rows, cols: ras.cols, arrows };
+  const level = { shape, N, r0: ras.r0, c0: ras.c0, rows: ras.rows, cols: ras.cols, arrows };
   absorbShort(level);
   return level;
 }

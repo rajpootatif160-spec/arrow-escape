@@ -12,23 +12,24 @@ export const SHAPES = {
   tree: { name: 'Pine Tree', hue: 140, prims: [P([[.5, .04], [.22, .42], [.78, .42]]), P([[.5, .24], [.14, .68], [.86, .68]]), R(.43, .66, .14, .28)] },
   fish: { name: 'Fish', hue: 200, prims: [E(.4, .5, .36, .24), P([[.68, .5], [.96, .24], [.96, .76]]), C(.24, .44, .04, '-')] },
   cat: { name: 'Cat', hue: 28, prims: [C(.5, .6, .33), P([[.17, .46], [.19, .06], [.46, .3]]), P([[.83, .46], [.81, .06], [.54, .3]]), C(.38, .56, .05, '-'), C(.62, .56, .05, '-')] },
-  rocket: { name: 'Rocket', hue: 4, prims: [E(.5, .44, .17, .38), P([[.34, .55], [.12, .84], [.36, .78]]), P([[.66, .55], [.88, .84], [.64, .78]]), P([[.4, .8], [.5, .98], [.6, .8]]), C(.5, .33, .075, '-')] },
+  rocket: { name: 'Rocket', hue: 4, prims: [E(.5, .44, .21, .4), P([[.32, .58], [.06, .92], [.34, .84]]), P([[.68, .58], [.94, .92], [.66, .84]]), P([[.4, .84], [.5, 1], [.6, .84]]), C(.5, .34, .09, '-')] },
   mushroom: { name: 'Mushroom', hue: 8, prims: [E(.5, .46, .44, .36), R(0, .5, 1, .5, '-'), R(.35, .48, .3, .44), C(.34, .3, .06, '-'), C(.62, .26, .05, '-'), C(.72, .42, .045, '-')] },
   crown: { name: 'Crown', hue: 45, prims: [P([[.08, .82], [.08, .28], [.3, .5], [.5, .16], [.7, .5], [.92, .28], [.92, .82]])] },
   apple: { name: 'Apple', hue: 356, prims: [E(.5, .6, .4, .34), C(.5, .3, .08, '-'), P([[.5, .3], [.58, .05], [.74, .16]])] },
-  butterfly: { name: 'Butterfly', hue: 285, prims: [E(.27, .33, .25, .26), E(.73, .33, .25, .26), E(.3, .72, .18, .2), E(.7, .72, .18, .2), R(.46, .16, .08, .72)] },
+  butterfly: { name: 'Butterfly', hue: 285, prims: [E(.22, .3, .19, .26), E(.78, .3, .19, .26), E(.28, .74, .14, .15), E(.72, .74, .14, .15), R(.465, .2, .07, .68), P([[.47, .22], [.36, .02], [.4, .01], [.49, .2]]), P([[.53, .22], [.64, .02], [.6, .01], [.51, .2]])] },
   key: { name: 'Golden Key', hue: 44, prims: [C(.25, .5, .22), C(.25, .5, .09, '-'), R(.4, .45, .56, .1), R(.74, .53, .08, .17), R(.87, .53, .08, .12)] },
   flower: { name: 'Flower', hue: 320, prims: [C(.5, .24, .17), C(.74, .4, .17), C(.65, .66, .17), C(.35, .66, .17), C(.26, .4, .17), C(.5, .46, .1, '-'), R(.47, .6, .06, .35), E(.66, .8, .15, .07)] },
-  duck: { name: 'Duck', hue: 52, prims: [C(.5, .28, .2), E(.46, .66, .4, .26), P([[.68, .27], [.95, .34], [.68, .42]]), C(.55, .24, .035, '-'), P([[.72, .6], [.98, .42], [.9, .72]])] },
-  umbrella: { name: 'Umbrella', hue: 262, prims: [E(.5, .44, .46, .36), R(0, .44, 1, .6, '-'), R(.47, .44, .06, .42), C(.4, .86, .09), C(.4, .86, .035, '-'), R(.31, .8, .09, .1, '-')] },
-  icecream: { name: 'Ice Cream', hue: 330, prims: [C(.5, .32, .26), P([[.26, .42], [.74, .42], [.5, .97]]), C(.36, .3, .04, '-'), C(.6, .24, .04, '-')] },
+  duck: { name: 'Duck', hue: 52, prims: [E(.45, .7, .4, .26), C(.64, .3, .2), P([[.8, .28], [.99, .35], [.8, .42]]), P([[.12, .58], [.0, .4], [.22, .52]]), C(.69, .26, .035, '-')] },
+  umbrella: { name: 'Umbrella', hue: 262, prims: [E(.5, .44, .47, .38), R(0, .44, 1, .6, '-'), R(.455, .42, .09, .46), C(.37, .87, .11), C(.37, .87, .045, '-'), R(.26, .8, .11, .1, '-')] },
   gem: { name: 'Diamond', hue: 190, prims: [P([[.2, .18], [.8, .18], [.96, .4], [.5, .94], [.04, .4]])] },
   cloud: { name: 'Cloud', hue: 205, prims: [C(.3, .6, .2), C(.5, .42, .25), C(.72, .58, .2), R(.3, .58, .42, .22)] },
   letterA: { name: 'Letter A', hue: 160, prims: [P([[.06, .95], [.4, .05], [.6, .05], [.94, .95], [.72, .95], [.64, .72], [.36, .72], [.28, .95]]), P([[.42, .56], [.58, .56], [.5, .3]], '-')] },
   letterH: { name: 'Letter H', hue: 175, prims: [R(.12, .08, .22, .84), R(.66, .08, .22, .84), R(.12, .4, .76, .2)] },
   letterT: { name: 'Letter T', hue: 120, prims: [R(.08, .1, .84, .22), R(.39, .1, .22, .84)] },
   letterE: { name: 'Letter E', hue: 20, prims: [R(.15, .08, .22, .84), R(.15, .08, .72, .2), R(.15, .4, .56, .2), R(.15, .72, .72, .2)] },
-  diamondSuit: { name: 'Kite', hue: 300, prims: [P([[.5, .04], [.86, .4], [.5, .76], [.14, .4]]), R(.47, .76, .06, .2)] },
+  pawprint: { name: 'Paw Print', hue: 25, prims: [E(.5, .68, .3, .24), C(.17, .42, .11), C(.37, .22, .12), C(.63, .22, .12), C(.83, .42, .11)] },
+  bell: { name: 'Bell', hue: 44, prims: [E(.5, .44, .3, .36), R(.2, .44, .6, .3), P([[.1, .8], [.9, .8], [.8, .68], [.2, .68]]), C(.5, .9, .09), C(.5, .08, .06)] },
+  snowman: { name: 'Snowman', hue: 200, prims: [C(.5, .76, .26), C(.5, .36, .2), R(.31, .02, .38, .12), R(.22, .12, .56, .05), R(.2, .55, .6, .04, '-'), C(.43, .33, .03, '-'), C(.57, .33, .03, '-'), P([[.5, .37], [.72, .41], [.5, .43]], '-')] },
   bolt: { name: 'Lightning Bolt', hue: 50, prims: [P([[.58, .02], [.2, .56], [.46, .56], [.36, .98], [.8, .4], [.52, .4], [.7, .02]])] },
   ghost: { name: 'Ghost', hue: 255, prims: [C(.5, .4, .38), R(.12, .4, .76, .5), C(.36, .4, .06, '-'), C(.64, .4, .06, '-'), P([[.12, .86], [.2, .96], [.3, .86], [.4, .96], [.5, .86], [.6, .96], [.7, .86], [.8, .96], [.88, .86]])] },
 };
@@ -43,16 +44,21 @@ export function hit(p, x, y) {
   }
 }
 export const inShape = (shape, x, y) => { let v = false; for (const p of shape.prims) if (hit(p, x, y)) v = p.op === '+'; return v; };
-// Rasterise to an N x N grid, then crop to the bounding box. Returns {rows, cols, cells:[[r,c]...]}
+// Rasterise to an N x N grid, clean it (drop specks, fill single-cell pinholes), then crop to the bounding box.
 export function raster(key, N) {
-  const sh = SHAPES[key]; const set = [];
+  const sh = SHAPES[key]; const g = Array.from({ length: N }, () => Array(N).fill(false));
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     let n = 0; for (const dx of [1 / 6, 0.5, 5 / 6]) for (const dy of [1 / 6, 0.5, 5 / 6]) if (inShape(sh, (c + dx) / N, (r + dy) / N)) n++;
-    if (n >= 5) set.push([r, c]);
+    g[r][c] = n >= 5;
   }
-  const r0 = Math.min(...set.map((s) => s[0])), c0 = Math.min(...set.map((s) => s[1]));
+  const at = (r, c) => r >= 0 && c >= 0 && r < N && c < N && g[r][c];
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!g[r][c] && at(r - 1, c) && at(r + 1, c) && at(r, c - 1) && at(r, c + 1)) g[r][c] = true;
+  const seen = Array.from({ length: N }, () => Array(N).fill(false));
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (g[r][c] && !seen[r][c]) { const comp = [], st = [[r, c]]; seen[r][c] = true; while (st.length) { const [y, x] = st.pop(); comp.push([y, x]); for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (at(y + dy, x + dx) && !seen[y + dy][x + dx]) { seen[y + dy][x + dx] = true; st.push([y + dy, x + dx]); } } if (comp.length < 4) for (const [y, x] of comp) g[y][x] = false; }
+  const set = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (g[r][c]) set.push([r, c]);
+  const r0 = Math.min(...set.map((q) => q[0])), c0 = Math.min(...set.map((q) => q[1]));
   const cells = set.map(([r, c]) => [r - r0, c - c0]);
-  return { rows: Math.max(...cells.map((s) => s[0])) + 1, cols: Math.max(...cells.map((s) => s[1])) + 1, cells };
+  return { rows: Math.max(...cells.map((q) => q[0])) + 1, cols: Math.max(...cells.map((q) => q[1])) + 1, cells, r0, c0 };
 }
 // Draw the coloured reveal image into a canvas 2D context box (x,y,size).
 export function drawShape(g, key, x, y, size, t = 0) {

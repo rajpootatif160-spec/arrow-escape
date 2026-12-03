@@ -54,7 +54,6 @@ export const sfx = {
   bump() { play('break', { vol: 0.8, rate: 0.75 }); play('land', { vol: 0.9, rate: 0.7, at: 0.02 }); tone(180, 0, 0.25, 'sawtooth', 0.09, 70); noise(0, 0.12, 0.1, 500); },
   heart() { play('remove-c', { vol: 0.8, rate: 0.8, at: 0.1 }); tone(330, 0.12, 0.3, 'triangle', 0.09, 160); },
   hint() { [880, 1175, 1568].forEach((f, i) => bell(f, i * 0.07, 0.5, 0.07)); },
-  undo() { play('swap', { vol: 0.7, rate: 0.8 }); tone(600, 0, 0.18, 'triangle', 0.06, 300); },
   star(i = 0) { play('coin', { vol: 0.8, rate: 1 + i * 0.22 }); bell(784 * (1 + i * 0.25), 0, 0.5, 0.1); },
   click() { play('click', { vol: 0.7, rate: 1.2 }) || tone(660, 0, 0.05, 'sine', 0.08); },
   lose() { [392, 330, 262, 196].forEach((f, i) => { tone(f, i * 0.16, 0.4, 'triangle', 0.12); }); play('break', { vol: 0.5, rate: 0.6, at: 0.1 }); },
