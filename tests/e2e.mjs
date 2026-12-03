@@ -83,5 +83,25 @@ await d.reload({ waitUntil: 'networkidle' }); await d.click('#bMap'); await d.wa
 total = (await d.evaluate(() => __arrow.state())).total;
 for (let k = 0; k < Math.floor(total / 3); k++) { const i = await d.evaluate(() => __arrow.nextFree()); const q = await d.evaluate((i) => __arrow.headPoint(i), i); await d.mouse.click(q.x, q.y); await sleep(100); }
 await sleep(600); await d.screenshot({ path: SHOTS + '09-game-desktop.png' });
+// zoom / pan / dense late levels
+await d.evaluate(() => localStorage.setItem('arrowescape-v1', JSON.stringify({ stars: Object.fromEntries(Array.from({ length: 39 }, (_, i) => [i + 1, 3])) })));
+await d.reload({ waitUntil: 'networkidle' }); await d.click('#bMap'); await d.waitForSelector('.node.cur'); await d.click('.node.cur'); await sleep(600);
+const big = await d.evaluate(() => __arrow.state()); ok('level 40 is dense (>= 100 arrows)', big.total >= 100, `arrows=${big.total}`);
+await d.screenshot({ path: SHOTS + '10-level40-dense-desktop.png' });
+const v0 = await d.evaluate(() => __arrow.view()); await d.mouse.move(640, 400); for (let k = 0; k < 6; k++) { await d.mouse.wheel(0, -400); await sleep(60); } await sleep(200);
+const v1 = await d.evaluate(() => __arrow.view()); ok('wheel zoom works', v1.z > v0.z, `z ${v0.z.toFixed(2)} -> ${v1.z.toFixed(2)}`);
+await d.mouse.move(640, 400); await d.mouse.down(); await d.mouse.move(560, 360, { steps: 6 }); await d.mouse.up(); await sleep(100);
+const v2 = await d.evaluate(() => __arrow.view()); ok('drag pans the zoomed board', Math.abs(v2.ox - v1.ox) > 20, `ox ${v1.ox.toFixed(0)} -> ${v2.ox.toFixed(0)}`);
+await d.screenshot({ path: SHOTS + '11-zoomed-desktop.png' });
+{ const q = await d.evaluate(() => { for (const i of __arrow.state().alive) { const o = __arrow.headPoint(i); if (__arrow.isFree(i) && o.x > 20 && o.x < 1260 && o.y > 130 && o.y < 690) return o; } return null; }); ok("a free arrow is visible after zoom+pan", !!q); const before = (await d.evaluate(() => __arrow.state())).alive.length; await d.mouse.click(q.x, q.y); await sleep(200); const after = (await d.evaluate(() => __arrow.state())).alive.length; ok('tap still hits the right arrow when zoomed+panned', after === before - 1, `${before}->${after}`); }
+// phone: level 40 and level 20
+await p.evaluate(() => localStorage.setItem('arrowescape-v1', JSON.stringify({ stars: Object.fromEntries(Array.from({ length: 39 }, (_, i) => [i + 1, 3])) })));
+await p.reload({ waitUntil: 'networkidle' }); await p.tap('#bMap'); await p.waitForSelector('.node.cur'); await sleep(300); await p.tap('.node.cur'); await sleep(700);
+await p.screenshot({ path: SHOTS + '12-level40-dense-mobile.png' });
+{ const v = await p.evaluate(() => __arrow.view()); const t = (await p.evaluate(() => __arrow.state())).total; log('level 40 on phone: cell', v.cell.toFixed(1), 'px, arrows', t);
+  await p.tap('#zIn'); await sleep(200); const v3 = await p.evaluate(() => __arrow.view()); ok('zoom button works on touch', v3.z > 1.3, `z=${v3.z.toFixed(2)}`);
+  const q = await p.evaluate(() => { const st = __arrow.state(); for (const i of st.alive) { const o = __arrow.headPoint(i); const fr = __arrow.isFree(i); if (fr && o.x > 20 && o.x < 370 && o.y > 150 && o.y < 650) return o; } return null; });
+  ok('a free arrow is on screen after zoom', !!q); if (q) { const b4 = (await p.evaluate(() => __arrow.state())).alive.length; await p.touchscreen.tap(q.x, q.y); await sleep(200); ok('touch tap on zoomed dense board slides an arrow', (await p.evaluate(() => __arrow.state())).alive.length === b4 - 1); } }
+await p.screenshot({ path: SHOTS + '13-level40-zoomed-mobile.png' });
 ok('no console/page errors', errs.length === 0, JSON.stringify(errs));
 await b.close(); log(fails ? 'FAILED ' + fails : 'ALL PASSED'); process.exit(fails ? 1 : 0);

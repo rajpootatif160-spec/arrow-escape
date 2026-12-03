@@ -47,8 +47,8 @@ export const inShape = (shape, x, y) => { let v = false; for (const p of shape.p
 export function raster(key, N) {
   const sh = SHAPES[key]; const set = [];
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    let n = 0; for (const [dx, dy] of [[.25, .25], [.75, .25], [.25, .75], [.75, .75], [.5, .5]]) if (inShape(sh, (c + dx) / N, (r + dy) / N)) n++;
-    if (n >= 3) set.push([r, c]);
+    let n = 0; for (const dx of [1 / 6, 0.5, 5 / 6]) for (const dy of [1 / 6, 0.5, 5 / 6]) if (inShape(sh, (c + dx) / N, (r + dy) / N)) n++;
+    if (n >= 5) set.push([r, c]);
   }
   const r0 = Math.min(...set.map((s) => s[0])), c0 = Math.min(...set.map((s) => s[1]));
   const cells = set.map(([r, c]) => [r - r0, c - c0]);
@@ -66,4 +66,4 @@ export function drawShape(g, key, x, y, size, t = 0) {
 // smallest raster resolution whose cropped bounding box has max side >= D
 export function fitN(key, D) { for (let N = 3; N < 60; N++) { const r = raster(key, N); if (Math.max(r.rows, r.cols) >= D) return N; } return 60; }
 // smallest resolution giving at least `target` cells, keeping the bounding box within maxSide
-export function fitCells(key, target, maxSide = 13) { let best = 3; for (let N = 3; N < 60; N++) { const r = raster(key, N); if (Math.max(r.rows, r.cols) > maxSide) break; best = N; if (r.cells.length >= target) break; } return best; }
+export function fitCells(key, target, maxSide = 20) { let best = 3; for (let N = 3; N < 60; N++) { const r = raster(key, N); if (Math.max(r.rows, r.cols) > maxSide) break; best = N; if (r.cells.length >= target) break; } return best; }

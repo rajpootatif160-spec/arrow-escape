@@ -50,7 +50,7 @@ app.innerHTML = `
     <div class="mid"><div class="lv" id="gLv">Level 1</div><div class="mys">Mystery shape: ???</div></div>
     <button class="ibtn" id="gSnd" aria-label="Sound"></button></div>
   <div class="hud2"><div class="hearts" id="hearts"></div><div class="prog" id="prog"></div></div>
-  <div id="boardwrap"><canvas id="board"></canvas></div>
+  <div id="boardwrap"><canvas id="board"></canvas><div id="zoomBox"><button class="ibtn" id="zIn" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" aria-label="Zoom out">&minus;</button></div></div>
   <div class="tip" id="tip"></div>
   <div class="bar">
     <button class="tool" id="bUndo">${ICON.undo}<span>Undo</span></button>
@@ -115,7 +115,7 @@ function startLevel(id) {
   arrows.forEach((a) => { const bad = new Set(); a.cells.forEach(([r, c]) => DIRS.forEach(([dr, dc]) => { const o = own.get((r + dr) * 1000 + c + dc); if (o !== undefined && o < a.i) bad.add(arrows[o].color); })); let k = (a.i * 3) % PAL.length; for (let t = 0; t < PAL.length && bad.has(k); t++) k = (k + 1) % PAL.length; a.color = k; });
   G = { L, arrows, alive: new Set(arrows.map((a) => a.i)), hearts: 3, hints: 3, history: [], over: false, hint: null, hintUntil: 0, shake: 0, flash: null, total: arrows.length };
   $('#gLv').textContent = `Level ${id}`;
-  $('#tip').textContent = id <= 2 ? 'Tap an arrow to slide it out. Blocked arrows crash and cost a heart!' : '';
+  $('#tip').textContent = id <= 3 ? 'Tap an arrow to slide it out the way its big triangle points. Blocked arrows crash and cost a heart! Pinch to zoom, drag to move.' : '';
   $('#mWin').classList.remove('on'); $('#mLose').classList.remove('on');
   show('game'); refreshToggles(); renderHud(); layout(); loop();
 }
@@ -131,15 +131,25 @@ function buildPath(a, L) {
 function pointAt(P, s) { const { pts, cum } = P; s = Math.max(0, Math.min(cum[cum.length - 1], s)); let i = 1; while (i < cum.length - 1 && cum[i] < s) i++; const t = (s - cum[i - 1]) / (cum[i] - cum[i - 1] || 1); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t]; }
 function windowPts(P, d) { const a = d, b = d + P.bodyLen; const out = [pointAt(P, a)]; for (let i = 0; i < P.cum.length; i++) if (P.cum[i] > a + 1e-6 && P.cum[i] < b - 1e-6) out.push(P.pts[i]); out.push(pointAt(P, b)); return out; }
 
+let view = { z: 1, ox: 0, oy: 0 }, cw = 300, ch = 400, W0 = 0, H0 = 0;
 function layout() {
   if (!G) return;
-  const wrap = $('#boardwrap'); const pad = 8; const aw = wrap.clientWidth - pad * 2, ah = wrap.clientHeight - pad * 2;
-  const { rows, cols } = G.L; cell = Math.max(14, Math.floor(Math.min(aw / (cols + 1), ah / (rows + 1), 64)));
+  const wrap = $('#boardwrap'); cw = wrap.clientWidth; ch = wrap.clientHeight; if (!cw || !ch) return;
+  const { rows, cols } = G.L; cell = Math.max(12, Math.min((cw - 12) / (cols + 1), (ch - 12) / (rows + 1), 64));
   DPR = Math.min(2.5, window.devicePixelRatio || 1);
-  const w = cell * (cols + 1), h = cell * (rows + 1);
-  cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+  W0 = cell * (cols + 1); H0 = cell * (rows + 1);
+  cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * DPR); cv.height = Math.round(ch * DPR);
   fx.width = innerWidth * DPR; fx.height = innerHeight * DPR;
+  if (!G.viewInit || G.viewW !== cw || G.viewH !== ch) { view = { z: 1, ox: (cw - W0) / 2, oy: (ch - H0) / 2 }; G.viewInit = true; G.viewW = cw; G.viewH = ch; }
+  clampView(); $('#zoomBox').style.display = G.L.rows * G.L.cols > 120 ? 'flex' : 'none';
 }
+function clampView() {
+  const sw = W0 * view.z, sh = H0 * view.z;
+  view.ox = sw <= cw ? (cw - sw) / 2 : Math.min(8, Math.max(cw - sw - 8, view.ox));
+  view.oy = sh <= ch ? (ch - sh) / 2 : Math.min(8, Math.max(ch - sh - 8, view.oy));
+}
+function zoomAt(f, px, py) { const nz = Math.max(1, Math.min(4, view.z * f)); const k = nz / view.z; view.ox = px - (px - view.ox) * k; view.oy = py - (py - view.oy) * k; view.z = nz; clampView(); }
+const w2p = (x, y) => { const r = cv.getBoundingClientRect(); return [r.left + view.ox + x * view.z, r.top + view.oy + y * view.z]; }; // world px -> page px
 new ResizeObserver(layout).observe($('#boardwrap')); addEventListener('resize', layout);
 
 function renderHud() {
@@ -153,29 +163,34 @@ const toCanvas = (cx, cy) => [(cx + 0.5) * cell, (cy + 0.5) * cell]; // board ce
 function drawArrow(c, P, d, a, o = {}) {
   const pts = windowPts(P, d); const col = PAL[a.color];
   const px = pts.map(([x, y]) => toCanvas(x, y));
-  const dir = DIRS[a.dir]; const hx = px[px.length - 1][0], hy = px[px.length - 1][1];
-  const line = (w, style, ox = 0, oy = 0) => { c.beginPath(); px.forEach(([x, y], i) => (i ? c.lineTo(x + ox, y + oy) : c.moveTo(x + ox, y + oy))); c.lineWidth = w; c.strokeStyle = style; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
+  const dir = DIRS[a.dir]; const hx = px[px.length - 1][0], hy = px[px.length - 1][1], dx = dir[1], dy = dir[0];
+  const base = o.flash ? [350, 95, 58] : col;
+  // body path stops just behind the head so the tail is a plain thin line
+  const body = px.map((p) => p.slice()); body[body.length - 1] = [hx - dx * cell * 0.1, hy - dy * cell * 0.1];
+  const line = (w, style) => { c.beginPath(); body.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.lineWidth = w; c.strokeStyle = style; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
   c.save(); if (o.alpha !== undefined) c.globalAlpha = o.alpha;
-  if (o.glow) { c.shadowColor = '#fff'; c.shadowBlur = cell * 0.7; }
-  const dl = o.flash ? 0 : 0; const base = o.flash ? [350, 95, 58] : col;
-  line(cell * 0.54, hsl(base, -26)); c.shadowBlur = 0;
-  line(cell * 0.38, hsl(base, 0));
-  line(cell * 0.1, hsl(base, 22, 0.8), -cell * 0.06, -cell * 0.07);
-  // arrow head
-  const dx = dir[1], dy = dir[0], tip = [hx + dx * cell * 0.5, hy + dy * cell * 0.5], bx = hx - dx * cell * 0.08, by = hy - dy * cell * 0.08, w = cell * 0.36;
-  const tri = (k) => { c.beginPath(); c.moveTo(hx + dx * cell * (0.5 + 0.06 * k), hy + dy * cell * (0.5 + 0.06 * k)); c.lineTo(bx - dy * (w + cell * 0.07 * k), by + dx * (w + cell * 0.07 * k)); c.lineTo(bx + dy * (w + cell * 0.07 * k), by - dx * (w + cell * 0.07 * k)); c.closePath(); };
-  c.lineJoin = 'round'; c.lineWidth = cell * 0.1; tri(0); c.strokeStyle = hsl(base, -26); c.stroke(); c.fillStyle = hsl(base, 4); c.fill();
-  c.beginPath(); c.arc(hx - dx * cell * 0.02 - cell * 0.04, hy - dy * cell * 0.02 - cell * 0.05, cell * 0.06, 0, 7); c.fillStyle = '#ffffff99'; c.fill();
-  c.restore(); void dl; void tip;
+  if (o.glow) { c.shadowColor = '#fff7a8'; c.shadowBlur = cell * 0.9; }
+  line(cell * 0.4, hsl(base, -28)); c.shadowBlur = 0;
+  line(cell * 0.26, hsl(base, 0));
+  // tail cap dot (clearly the back end)
+  const t0 = body[0]; c.beginPath(); c.arc(t0[0], t0[1], cell * 0.16, 0, 7); c.fillStyle = hsl(base, -28); c.fill(); c.beginPath(); c.arc(t0[0], t0[1], cell * 0.1, 0, 7); c.fillStyle = hsl(base, 18); c.fill();
+  // big, obvious triangular head
+  const tipL = cell * 0.5, backL = cell * 0.2, hw = cell * 0.44, bx = hx - dx * backL, by = hy - dy * backL;
+  const tri = () => { c.beginPath(); c.moveTo(hx + dx * tipL, hy + dy * tipL); c.lineTo(bx - dy * hw, by + dx * hw); c.lineTo(bx + dy * hw, by - dx * hw); c.closePath(); };
+  c.lineJoin = 'round'; if (o.glow) { c.shadowColor = '#fff7a8'; c.shadowBlur = cell * 0.9; } tri(); c.lineWidth = cell * 0.16; c.strokeStyle = hsl(base, -28); c.stroke(); c.shadowBlur = 0;
+  tri(); c.fillStyle = hsl(base, 2); c.fill();
+  c.beginPath(); c.moveTo(hx + dx * cell * 0.3, hy + dy * cell * 0.3); c.lineTo(hx - dx * cell * 0.02 - dy * cell * 0.2, hy - dy * cell * 0.02 + dx * cell * 0.2); c.lineTo(hx - dx * cell * 0.02 - dy * cell * 0.04, hy - dy * cell * 0.02 + dx * cell * 0.04); c.closePath(); c.fillStyle = hsl(base, 22, 0.5); c.fill();
+  c.restore();
 }
 
 function draw(now) {
-  const { rows, cols } = G.L; const W = cell * (cols + 1), H = cell * (rows + 1);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, W, H);
+  const { rows, cols } = G.L; const W = W0, H = H0;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.clearRect(0, 0, cw, ch);
+  ctx.setTransform(DPR * view.z, 0, 0, DPR * view.z, DPR * view.ox, DPR * view.oy);
   // board card
-  ctx.save(); ctx.shadowColor = '#0006'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#fffaff'); g.addColorStop(1, '#eadcff');
-  ctx.fillStyle = g; rr(ctx, 2, 2, W - 4, H - 4, cell * 0.55); ctx.fill(); ctx.restore();
-  ctx.fillStyle = '#c9b6f0'; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const [x, y] = toCanvas(c, r); ctx.beginPath(); ctx.arc(x, y, Math.max(1.2, cell * 0.045), 0, 7); ctx.fill(); }
+  ctx.save(); ctx.shadowColor = '#0006'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#33257a'); g.addColorStop(1, '#221960');
+  ctx.fillStyle = g; rr(ctx, 2, 2, W - 4, H - 4, cell * 0.55); ctx.fill(); ctx.restore(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff26'; rr(ctx, 2, 2, W - 4, H - 4, cell * 0.55); ctx.stroke();
+  
   if (G.shake > now) { const k = (G.shake - now) / 300; ctx.save(); ctx.translate(Math.sin(now / 18) * 4 * k, 0); }
   const sx = G.shake > now ? 1 : 0;
   // hint pulse
@@ -200,10 +215,10 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w
 
 /* particles in page space */
 function burst(a, kind, an) {
-  const r = cv.getBoundingClientRect(); const head = a.cells[a.cells.length - 1]; const dv = DIRS[a.dir];
+  const head = a.cells[a.cells.length - 1]; const dv = DIRS[a.dir];
   let bx, by, n = 14, col = hsl(PAL[a.color], 6);
   if (kind === 'exit') { const k = a.path.ray + 0.5; bx = head[1] + 0.5 + dv[1] * k; by = head[0] + 0.5 + dv[0] * k; } else { const k = an.gap + 0.5; bx = head[1] + 0.5 + dv[1] * k; by = head[0] + 0.5 + dv[0] * k; col = '#ff4d6d'; n = 10; }
-  const x = r.left + (bx + 0.5) * cell, y = r.top + (by + 0.5) * cell;
+  const [x, y] = w2p((bx + 0.5) * cell, (by + 0.5) * cell);
   for (let i = 0; i < n; i++) { const ang = Math.random() * 7, sp = 80 + Math.random() * 220; parts.push({ x, y, vx: Math.cos(ang) * sp + dv[1] * 80, vy: Math.sin(ang) * sp + dv[0] * 80, life: 0.6 + Math.random() * 0.4, age: 0, r: 2 + Math.random() * 4, col, star: kind === 'exit' && i % 3 === 0 }); }
 }
 function confetti() {
@@ -223,13 +238,33 @@ function loop() { if (raf) return; const f = (now) => { const dt = Math.min(0.05
 
 /* ---------- interaction ---------- */
 function arrowAt(px, py) {
-  const c = Math.floor(px / cell - 0.5), r = Math.floor(py / cell - 0.5); if (r < 0 || c < 0 || r >= G.L.rows || c >= G.L.cols) return -1;
+  const wx = (px - view.ox) / view.z, wy = (py - view.oy) / view.z;
+  const c = Math.floor(wx / cell - 0.5), r = Math.floor(wy / cell - 0.5); if (r < 0 || c < 0 || r >= G.L.rows || c >= G.L.cols) return -1;
   const occ = occupancy(G.L, G.alive); const o = occ.get(r * 1000 + c); return o === undefined ? -1 : o;
 }
+// pointer gestures: tap = slide, drag = pan, pinch / wheel = zoom
+const ptrs = new Map(); let gest = null;
 cv.addEventListener('pointerdown', (e) => {
-  if (!G || G.over) return; e.preventDefault(); unlock();
-  const r = cv.getBoundingClientRect(); tapArrow(arrowAt(e.clientX - r.left, e.clientY - r.top));
+  if (!G) return; e.preventDefault(); unlock(); cv.setPointerCapture(e.pointerId);
+  const r = cv.getBoundingClientRect(); ptrs.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
+  gest = ptrs.size === 1 ? { moved: false, sx: e.clientX - r.left, sy: e.clientY - r.top, multi: false } : Object.assign(gest || {}, { multi: true, moved: true });
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; gest.d0 = Math.hypot(a.x - b.x, a.y - b.y); }
 });
+cv.addEventListener('pointermove', (e) => {
+  const p = ptrs.get(e.pointerId); if (!p || !gest) return; const r = cv.getBoundingClientRect(); const nx = e.clientX - r.left, ny = e.clientY - r.top;
+  if (ptrs.size === 2) { const o = [...ptrs.values()]; const other = o.find((q) => q !== p); const d0 = Math.hypot(p.x - other.x, p.y - other.y); p.x = nx; p.y = ny; const d1 = Math.hypot(p.x - other.x, p.y - other.y); if (d0 > 5) zoomAt(d1 / d0, (p.x + other.x) / 2, (p.y + other.y) / 2); return; }
+  if (!gest.moved && Math.hypot(nx - gest.sx, ny - gest.sy) > 10) gest.moved = true;
+  if (gest.moved && !gest.multi) { view.ox += nx - p.x; view.oy += ny - p.y; clampView(); }
+  p.x = nx; p.y = ny;
+});
+const endPtr = (e) => {
+  const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
+  if (gest && !gest.moved && !gest.multi && e.type === 'pointerup' && !G.over) { const r = cv.getBoundingClientRect(); tapArrow(arrowAt(e.clientX - r.left, e.clientY - r.top)); }
+  if (!ptrs.size) gest = null;
+};
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+$('#zIn').onclick = () => { zoomAt(1.4, cw / 2, ch / 2); sfx.click(); }; $('#zOut').onclick = () => { zoomAt(1 / 1.4, cw / 2, ch / 2); sfx.click(); };
 function tapArrow(i) {
   if (i < 0 || !G.alive.has(i)) return; const now = performance.now(); const a = G.arrows[i];
   const b = blocker(G.L, i, G.alive);
@@ -278,7 +313,9 @@ window.__arrow = {
   levels: () => levels.length,
   state: () => (G ? { id: G.L.id, hearts: G.hearts, alive: [...G.alive], total: G.total, over: G.over, hints: G.hints, won: !!G.won } : null),
   // page coordinates of the centre of an arrow's head cell
-  headPoint: (i) => { const r = cv.getBoundingClientRect(); const a = G.arrows[i]; const h = a.cells[a.cells.length - 1]; return { x: r.left + (h[1] + 1) * cell, y: r.top + (h[0] + 1) * cell }; },
+  headPoint: (i) => { const a = G.arrows[i]; const h = a.cells[a.cells.length - 1]; const [x, y] = w2p((h[1] + 1) * cell, (h[0] + 1) * cell); return { x, y }; },
+  view: () => ({ ...view, cell, cw, ch }),
+  isFree: (i) => blocker(G.L, i, G.alive).by === -1,
   nextFree: () => { const o = occupancy(G.L, G.alive); return [...G.alive].find((i) => blocker(G.L, i, G.alive, o).by === -1); },
   blocked: () => { const o = occupancy(G.L, G.alive); return [...G.alive].find((i) => blocker(G.L, i, G.alive, o).by !== -1); },
 };

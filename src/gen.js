@@ -21,13 +21,13 @@ export function solve(level) {
   return { ok: alive.size === 0, order, stuck: [...alive] };
 }
 
-function partition(cells, rng, maxLen, minLen) {
+function partition(cells, rng, lens) {
   const free = new Set(cells.map(([r, c]) => r * 1000 + c)); const nb = (k) => DIRS.map(([dr, dc]) => (Math.floor(k / 1000) + dr) * 1000 + (k % 1000) + dc).filter((x) => free.has(x));
   const snakes = [];
   while (free.size) {
     let best = [], bn = 9; for (const k of free) { const n = nb(k).length; if (n < bn) { bn = n; best = [k]; } else if (n === bn) best.push(k); }
     let cur = best[Math.floor(rng() * best.length)]; free.delete(cur); const snake = [cur];
-    const target = minLen + Math.floor(rng() * (maxLen - minLen + 1));
+    let target = 2; { let x = rng() * (lens[0] + lens[1] + lens[2]); target = x < lens[0] ? 2 : x < lens[0] + lens[1] ? 3 : 4; }
     while (snake.length < target) { const ns = nb(cur); if (!ns.length) break; ns.sort((a, b) => nb(a).length - nb(b).length || rng() - 0.5); cur = rng() < 0.7 ? ns[0] : ns[Math.floor(rng() * ns.length)]; free.delete(cur); snake.push(cur); }
     snakes.push(snake.map((k) => [Math.floor(k / 1000), k % 1000]));
   }
@@ -35,11 +35,11 @@ function partition(cells, rng, maxLen, minLen) {
 }
 
 // Build a level: tile the silhouette with snakes, then choose each arrow's head/direction in removal order so it is always solvable.
-export function generate({ shape, N, maxLen = 4, minLen = 1, bias = 0, seed = 1 }) {
+export function generate({ shape, N, lens = [0.6, 0.3, 0.1], bias = 0, seed = 1 }) {
   const ras = raster(shape, N);
   for (let attempt = 0; attempt < 400; attempt++) {
     const rng = mulberry(seed * 7919 + attempt * 104729);
-    const snakes = partition(ras.cells, rng, maxLen, minLen);
+    const snakes = partition(ras.cells, rng, lens);
     const owner = new Map(); snakes.forEach((s, i) => s.forEach(([r, c]) => owner.set(r * 1000 + c, i)));
     const assigned = new Set(); const arrows = new Array(snakes.length); let fail = false;
     while (assigned.size < snakes.length) {

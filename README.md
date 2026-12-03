@@ -5,8 +5,8 @@ A cute mobile-first puzzle: arrows are packed into a hidden **mystery shape**. T
 **Play:** https://rajpootatif160-spec.github.io/arrow-escape/
 
 ## Features
-- 40 levels, 25 different mystery shapes (house, heart, star, cat, fish, rocket, ghost, letters, ...), rising from 8 arrows on a 5x4 board to 30+ snake-like arrows on 13x11
-- Snake arrows: bodies bend and slide out head-first along their own shape
+- 40 levels, 24 different mystery shapes (house, heart, star, cat, fish, rocket, ghost, letters, ...). Dense packing: 15 arrows on level 1 up to 114 arrows on a 17x20 mask, mostly short 2-4 cell arrows with a big triangular head and a thin tail with a dot
+- Snake arrows: bodies bend and slide out head-first along their own shape. Pinch, wheel or +/- buttons to zoom and drag to pan on big boards
 - Hearts, 1-3 stars per level, hint button (3 per level, highlights a removable arrow), undo, restart
 - Level map with a winding path, shape thumbnails for cleared levels, progress saved in localStorage
 - Sound effects (CC0) and optional generative music, with mute and music toggles
