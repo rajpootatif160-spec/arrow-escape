@@ -45,7 +45,7 @@ let n1 = (await p.evaluate(() => __arrow.state())).alive.length;
 await p.tap('#bUndo'); await sleep(100); let n2 = (await p.evaluate(() => __arrow.state())).alive.length;
 ok('undo restores last arrow', n2 === n1 + 1, `${n1}->${n2}`);
 // finish
-for (let guard = 0; guard < 60; guard++) {
+for (let guard = 0; guard < 200; guard++) {
   const s = await p.evaluate(() => __arrow.state()); if (!s.alive.length) break;
   const i = await p.evaluate(() => __arrow.nextFree()); const q = await p.evaluate((i) => __arrow.headPoint(i), i);
   await p.touchscreen.tap(q.x, q.y); await sleep(260);
@@ -86,7 +86,7 @@ await sleep(600); await d.screenshot({ path: SHOTS + '09-game-desktop.png' });
 // zoom / pan / dense late levels
 await d.evaluate(() => localStorage.setItem('arrowescape-v1', JSON.stringify({ stars: Object.fromEntries(Array.from({ length: 39 }, (_, i) => [i + 1, 3])) })));
 await d.reload({ waitUntil: 'networkidle' }); await d.click('#bMap'); await d.waitForSelector('.node.cur'); await d.click('.node.cur'); await sleep(600);
-const big = await d.evaluate(() => __arrow.state()); ok('level 40 is dense (>= 100 arrows)', big.total >= 100, `arrows=${big.total}`);
+const big = await d.evaluate(() => __arrow.state()); ok('level 40 is dense (>= 60 arrows)', big.total >= 60, `arrows=${big.total}`);
 await d.screenshot({ path: SHOTS + '10-level40-dense-desktop.png' });
 const v0 = await d.evaluate(() => __arrow.view()); await d.mouse.move(640, 400); for (let k = 0; k < 6; k++) { await d.mouse.wheel(0, -400); await sleep(60); } await sleep(200);
 const v1 = await d.evaluate(() => __arrow.view()); ok('wheel zoom works', v1.z > v0.z, `z ${v0.z.toFixed(2)} -> ${v1.z.toFixed(2)}`);

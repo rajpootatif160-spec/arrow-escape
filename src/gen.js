@@ -21,49 +21,81 @@ export function solve(level) {
   return { ok: alive.size === 0, order, stuck: [...alive] };
 }
 
-function partition(cells, rng, lens) {
-  const free = new Set(cells.map(([r, c]) => r * 1000 + c)); const nb = (k) => DIRS.map(([dr, dc]) => (Math.floor(k / 1000) + dr) * 1000 + (k % 1000) + dc).filter((x) => free.has(x));
-  const snakes = [];
-  while (free.size) {
-    let best = [], bn = 9; for (const k of free) { const n = nb(k).length; if (n < bn) { bn = n; best = [k]; } else if (n === bn) best.push(k); }
-    let cur = best[Math.floor(rng() * best.length)]; free.delete(cur); const snake = [cur];
-    let target = 2; { let x = rng() * (lens[0] + lens[1] + lens[2]); target = x < lens[0] ? 2 : x < lens[0] + lens[1] ? 3 : 4; }
-    while (snake.length < target) { const ns = nb(cur); if (!ns.length) break; ns.sort((a, b) => nb(a).length - nb(b).length || rng() - 0.5); cur = rng() < 0.7 ? ns[0] : ns[Math.floor(rng() * ns.length)]; free.delete(cur); snake.push(cur); }
-    snakes.push(snake.map((k) => [Math.floor(k / 1000), k % 1000]));
+// Reverse construction ("peeling"): arrows are created in removal order. Each new arrow's head must be exposed
+// (its ray crosses only cells already assigned to earlier arrows, or empty space), and its body grows backwards into the
+// still-unassigned mask: first a straight run behind the head (so the head never sits right after a bend), then a winding walk.
+// Every level is therefore solvable by construction and the mask is covered 100%.
+export function generate({ shape, N, mean = 8, cap = 20, bias = 0, seed = 1 }) {
+  const ras = raster(shape, N); const rng = mulberry(seed * 7919 + 13);
+  const U = new Set(ras.cells.map(([r, c]) => r * 1000 + c)); const owner = new Map(); const arrows = [];
+  const inB = (r, c) => r >= 0 && c >= 0 && r < ras.rows && c < ras.cols;
+  while (U.size) {
+    const cands = []; let tw = 0;
+    for (const k of U) {
+      const r = Math.floor(k / 1000), c = k % 1000;
+      for (let d = 0; d < 4; d++) {
+        const [dr, dc] = DIRS[d]; let rr = r + dr, cc = c + dc, ok = true; const seen = new Set();
+        while (inB(rr, cc)) { const kk = rr * 1000 + cc; if (U.has(kk)) { ok = false; break; } const o = owner.get(kk); if (o !== undefined) seen.add(o); rr += dr; cc += dc; }
+        if (!ok) continue;
+        let run = 0; { let br = r - dr, bc = c - dc; while (run < 2 && U.has(br * 1000 + bc)) { run++; br -= dr; bc -= dc; } }
+        const w = Math.exp(bias * seen.size) * (run >= 2 ? 1 : run === 1 ? 0.04 : 0.002); cands.push({ r, c, d, run, w }); tw += w;
+      }
+    }
+    let x = rng() * tw, pick = cands[cands.length - 1]; for (const cd of cands) { x -= cd.w; if (x <= 0) { pick = cd; break; } }
+    const { r: hr, c: hc, d } = pick; const [dr, dc] = DIRS[d];
+    let T = Math.min(cap, 3 + Math.floor(-Math.log(1 - rng()) * Math.max(0.5, mean - 3))); if (pick.run < 2) T = Math.min(T, 1 + pick.run); // no room for a straight run: keep it tiny and straight
+    const path = [[hr, hc]]; const inPath = new Set([hr * 1000 + hc]);
+    const free = (r, c) => U.has(r * 1000 + c) && !inPath.has(r * 1000 + c);
+    const push = (r, c) => { path.push([r, c]); inPath.add(r * 1000 + c); };
+    for (let m = 0; m < 2 && path.length < T; m++) { const [lr, lc] = path[path.length - 1]; if (free(lr - dr, lc - dc)) push(lr - dr, lc - dc); else break; }
+    let pd = d;
+    while (path.length < T) {
+      const [lr, lc] = path[path.length - 1]; const opts = [];
+      for (let e = 0; e < 4; e++) { if (e === (pd + 2) % 4 && path.length > 1 && false) continue; const nr = lr - DIRS[e][0], nc = lc - DIRS[e][1]; if (!free(nr, nc)) continue; let deg = 0; for (const [ar, ac] of DIRS) if (free(nr + ar, nc + ac) && !(nr + ar === lr && nc + ac === lc)) deg++; opts.push({ nr, nc, e, w: (1 / (1 + deg) ** 2) * (e === pd ? 1 : 0.7) }); }
+      if (!opts.length) break;
+      let t2 = opts.reduce((a, b) => a + b.w, 0), y = rng() * t2, ch = opts[opts.length - 1]; for (const o of opts) { y -= o.w; if (y <= 0) { ch = o; break; } }
+      push(ch.nr, ch.nc); pd = ch.e;
+    }
+    const cells = path.reverse(); const idx = arrows.length;
+    for (const [r, c] of cells) { U.delete(r * 1000 + c); owner.set(r * 1000 + c, idx); }
+    arrows.push({ cells, dir: d });
   }
-  return snakes;
+  const level = { shape, N, rows: ras.rows, cols: ras.cols, arrows };
+  absorbShort(level);
+  return level;
 }
-
-// Build a level: tile the silhouette with snakes, then choose each arrow's head/direction in removal order so it is always solvable.
-export function generate({ shape, N, lens = [0.6, 0.3, 0.1], bias = 0, seed = 1 }) {
-  const ras = raster(shape, N);
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const rng = mulberry(seed * 7919 + attempt * 104729);
-    const snakes = partition(ras.cells, rng, lens);
-    const owner = new Map(); snakes.forEach((s, i) => s.forEach(([r, c]) => owner.set(r * 1000 + c, i)));
-    const assigned = new Set(); const arrows = new Array(snakes.length); let fail = false;
-    while (assigned.size < snakes.length) {
-      const cands = [];
-      snakes.forEach((s, i) => {
-        if (assigned.has(i)) return;
-        const ends = s.length === 1 ? [s] : [s, [...s].reverse()];
-        for (const cells of ends) {
-          const [hr, hc] = cells[cells.length - 1], prev = cells.length > 1 ? cells[cells.length - 2] : null;
-          for (let d = 0; d < 4; d++) {
-            const [dr, dc] = DIRS[d]; if (prev && prev[0] === hr + dr && prev[1] === hc + dc) continue;
-            let r = hr + dr, c = hc + dc, ok = true, blockers = 0; const seen = new Set();
-            while (r >= 0 && c >= 0 && r < ras.rows && c < ras.cols) { const o = owner.get(r * 1000 + c); if (o !== undefined) { if (o === i || !assigned.has(o)) { ok = false; break; } if (!seen.has(o)) { seen.add(o); blockers++; } } r += dr; c += dc; }
-            if (ok) cands.push({ i, cells, dir: d, w: Math.exp(bias * blockers) * (1 + rng() * 0.5) });
+// Glue leftover 1-2 cell arrows onto the tail of an adjacent arrow when that keeps the level solvable and the head straight.
+function absorbShort(level) {
+  const adj = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false;
+    for (let i = 0; i < level.arrows.length; i++) {
+      const sg = level.arrows[i]; if (!sg || sg.cells.length > 2) continue;
+      for (let j = 0; j < level.arrows.length; j++) {
+        const t = level.arrows[j]; if (i === j || !t || t.cells.length > 40) continue;
+        for (const end of ['tail', 'head']) {
+          if (end === 'head' && false) continue;
+          if (end === 'tail') {
+            // sg's cell nearest to t's tail becomes the new tail; for 2-cell sg, order so that it is a path ending at sg-cell adjacent to tail
+            const cand = sg.cells.length === 1 ? [sg.cells] : [sg.cells, [...sg.cells].reverse()];
+            for (const cs of cand) {
+              if (!adj(cs[cs.length - 1], t.cells[0])) continue;
+              const old = t.cells; t.cells = [...cs, ...old]; const saved = level.arrows[i]; level.arrows[i] = null;
+              const arrows = level.arrows.filter(Boolean); const test = { ...level, arrows };
+              if (headOk(t) && solve(test).ok) { changed = true; level.arrows = arrows; return absorbShort(level); }
+              t.cells = old; level.arrows[i] = saved;
+            }
           }
         }
-      });
-      if (!cands.length) { fail = true; break; }
-      let tot = cands.reduce((a, b) => a + b.w, 0), x = rng() * tot, pick = cands[cands.length - 1]; for (const cd of cands) { x -= cd.w; if (x <= 0) { pick = cd; break; } }
-      arrows[pick.i] = { cells: pick.cells, dir: pick.dir }; assigned.add(pick.i);
+      }
     }
-    if (fail) continue;
-    const level = { shape, rows: ras.rows, cols: ras.cols, arrows };
-    if (solve(level).ok) return level;
+    if (!changed) break;
   }
-  throw new Error('could not generate ' + shape + ' N=' + N);
+}
+// head must continue the last straight run: last two steps share the head direction (len>=3), one step for len 2
+export function headOk(a) {
+  const n = a.cells.length; if (n === 1) return true; const [dr, dc] = DIRS[a.dir];
+  const step = (i) => [a.cells[i][0] - a.cells[i - 1][0], a.cells[i][1] - a.cells[i - 1][1]];
+  const ok1 = step(n - 1)[0] === dr && step(n - 1)[1] === dc; if (n === 2) return ok1;
+  return ok1 && step(n - 2)[0] === dr && step(n - 2)[1] === dc;
 }
