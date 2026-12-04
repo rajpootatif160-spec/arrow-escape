@@ -50,6 +50,8 @@ button { font-family: inherit; border: 0; color: inherit; cursor: pointer; backg
 #game { justify-content: flex-start; }
 .hud { width: 100%; max-width: 560px; padding: 8px 12px 0; display: grid; grid-template-columns: 42px 1fr 42px; align-items: center; gap: 8px; }
 .hud .mid { display: flex; justify-content: center; }
+.hudr { display: flex; gap: 6px; justify-content: flex-end; }
+.hud { grid-template-columns: auto 1fr auto; }
 .hearts { display: flex; gap: 8px; }
 .hearts svg { width: 26px; height: 26px; fill: var(--red); transition: transform .2s; }
 .hearts svg.lost { fill: #e6e9f0; transform: scale(.85); }

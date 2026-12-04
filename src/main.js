@@ -15,12 +15,16 @@ const ICON = {
   mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9zm13.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4z"/></svg>',
   music: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>',
   lock: '<svg class="lk" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/></svg>',
+  palette: '<svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4" fill="#1d4ed8"/><circle cx="16" cy="8" r="4" fill="#dc2626"/><circle cx="8" cy="16" r="4" fill="#15803d"/><circle cx="16" cy="16" r="4" fill="#7c3aed"/></svg>',
+  classic: '<svg viewBox="0 0 24 24"><path d="M4 18V6h2.5l1.7 8 1.8-8H14l1.8 8 1.7-8H20v12h-2V9.2L16.4 18h-2.6L12 9.6 10.2 18H7.6L5.9 9.2V18z" fill="#111b36"/></svg>',
 };
 const HEART = (cls = '') => `<svg class="${cls}" viewBox="0 0 32 32"><path d="M16 28.5C5 20.5 2 14.8 2 10.4A7.3 7.3 0 0 1 16 7a7.3 7.3 0 0 1 14 3.4C30 14.8 27 20.5 16 28.5z"/></svg>`;
 const STAR = (cls = '') => `<svg class="${cls}" viewBox="0 0 32 32"><path d="M16 2.8l3.8 8.4 9.2 1-6.9 6.2 1.9 9.1L16 22.8l-8 4.7 1.9-9.1L3 12.2l9.2-1z" fill="#f5b301" stroke="#d99700" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
 
 /* ---------- progress ---------- */
 const KEY = 'arrowescape-v1';
+let colorful = localStorage.getItem('arrow-colorful') !== '0';
+const setColorful = (v) => { colorful = v; try { localStorage.setItem('arrow-colorful', v ? '1' : '0'); } catch { } };
 let save = { stars: {} };
 try { save = Object.assign({ stars: {} }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { }
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { } };
@@ -36,7 +40,7 @@ app.innerHTML = `
   <div class="logo"><div class="a">Arrow Escape</div><small>Tap arrows. Solve the mystery shape.</small></div>
   <div class="hero" id="hero"></div>
   <div class="menubtns"><button class="btn" id="bPlay">Play</button><button class="btn alt" id="bMap">Levels</button>
-    <div class="toggles"><button class="ibtn" id="tSnd" aria-label="Sound"></button><button class="ibtn" id="tMus" aria-label="Music"></button></div></div>
+    <div class="toggles"><button class="ibtn" id="tSnd" aria-label="Sound"></button><button class="ibtn" id="tMus" aria-label="Music"></button><button class="ibtn" id="tCol" aria-label="Colors"></button></div></div>
   <div class="foot">${levels.length} mystery levels · sounds by Kenney (CC0)</div>
 </section>
 <section class="screen" id="map">
@@ -46,7 +50,7 @@ app.innerHTML = `
 <section class="screen" id="game">
   <div class="hud"><button class="ibtn" id="gBack" aria-label="Back">${ICON.back}</button>
     <div class="mid"><div class="hearts" id="hearts"></div></div>
-    <button class="ibtn" id="gSnd" aria-label="Sound"></button></div>
+    <div class="hudr"><button class="ibtn" id="gCol" aria-label="Colors"></button><button class="ibtn" id="gSnd" aria-label="Sound"></button></div></div>
   <div class="sub"><span id="gLv">Level 1</span><i>·</i><span id="prog"></span><i>·</i><span>mystery shape</span></div>
   <div id="boardwrap"><canvas id="board"></canvas><div id="zoomBox"><button class="ibtn" id="zIn" aria-label="Zoom in">+</button><button class="ibtn" id="zOut" aria-label="Zoom out">&minus;</button></div></div>
   <div class="tip" id="tip"></div>
@@ -63,10 +67,14 @@ function show(name) { for (const [k, el] of Object.entries(screens)) el.classLis
 const refreshToggles = () => {
   for (const id of ['#tSnd', '#gSnd']) { const b = $(id); b.innerHTML = isMuted() ? ICON.mute : ICON.sound; b.classList.toggle('off', isMuted()); }
   const m = $('#tMus'); m.innerHTML = ICON.music; m.classList.toggle('off', !isMusic());
+  for (const id of ['#tCol', '#gCol']) { const b = $(id); if (!b) continue; b.innerHTML = colorful ? ICON.palette : ICON.classic; b.classList.toggle('off', !colorful); b.title = colorful ? 'Colorful arrows' : 'Classic monochrome'; }
+  paintHero();
 };
 function refreshMenu() { $('#bPlay').textContent = stars(1) ? `Continue · Level ${nextLevel()}` : 'Play'; refreshToggles(); }
 // decorative maze arrows on the menu
-$('#hero').innerHTML = `<svg viewBox="0 0 260 170" width="100%" height="100%"><defs><marker id="mh" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#111b36"/></marker></defs><g fill="none" stroke="#111b36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#mh)"><path d="M20 30H120V70H60V110H170"/><path d="M40 150H210V120H235"/><path d="M240 20V95H200V45H150"/><path d="M90 50H140V12H60"/><path d="M115 130H70V90"/></g></svg>`;
+const heroLines = [['M20 30H120V70H60V110H170','#1d4ed8'],['M40 150H210V120H235','#dc2626'],['M240 20V95H200V45H150','#15803d'],['M90 50H140V12H60','#7c3aed'],['M115 130H70V90','#c2410c']];
+function paintHero() { $('#hero').innerHTML = `<svg viewBox="0 0 260 170" width="100%" height="100%">${heroLines.map(([d,c],i)=>`<defs><marker id="mh${i}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${colorful?c:'#111b36'}"/></marker></defs><path d="${d}" fill="none" stroke="${colorful?c:'#111b36'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#mh${i})"/>`).join('')}</svg>`; }
+paintHero();
 const click = () => { unlock(); sfx.click(); };
 $('#bPlay').onclick = () => { click(); startLevel(nextLevel()); };
 $('#bMap').onclick = () => { click(); show('map'); };
@@ -74,6 +82,8 @@ $('#mBack').onclick = () => { click(); show('menu'); };
 $('#gBack').onclick = () => { click(); show('map'); };
 $('#tSnd').onclick = $('#gSnd').onclick = () => { setMuted(!isMuted()); unlock(); refreshToggles(); sfx.click(); };
 $('#tMus').onclick = () => { unlock(); setMusic(!isMusic()); refreshToggles(); sfx.click(); };
+const flipColor = () => { setColorful(!colorful); refreshToggles(); sfx.click(); };
+$('#tCol').onclick = flipColor; $('#gCol').onclick = flipColor;
 document.addEventListener('pointerdown', () => unlock(), { once: true });
 
 /* ---------- level map ---------- */
@@ -98,13 +108,23 @@ function buildMap() {
 
 /* ---------- game ---------- */
 const INK = '#111b36', HINT = '#ff8a00', BAD = '#e5383b';
+// vivid colors that stay readable on white (no pale or yellow)
+const PALETTE = ['#1d4ed8', '#dc2626', '#15803d', '#7c3aed', '#c2410c', '#0f766e', '#be185d', '#9a3412', '#1e40af', '#047857', '#6d28d9', '#b91c1c'];
+const arrowColor = (a) => (colorful && a && a.color != null ? PALETTE[a.color % PALETTE.length] : INK);
+// greedy 4-neighbor coloring so touching arrows differ
+function colorArrows(arrows) {
+  const occ = new Map(); arrows.forEach((a) => a.cells.forEach(([r, c]) => occ.set(r * 1000 + c, a.i)));
+  const adj = arrows.map(() => new Set());
+  arrows.forEach((a) => a.cells.forEach(([r, c]) => DIRS.forEach(([dr, dc]) => { const o = occ.get((r + dr) * 1000 + c + dc); if (o !== undefined && o !== a.i) adj[a.i].add(o); })));
+  arrows.forEach((a) => { const used = new Set([...adj[a.i]].map((j) => arrows[j].color).filter((c) => c !== undefined)); let k = a.i % PALETTE.length; for (let t = 0; t < PALETTE.length && used.has(k); t++) k = (k + 1) % PALETTE.length; a.color = k; });
+}
 const cv = $('#board'), ctx = cv.getContext('2d'), fx = $('#fx'), fctx = fx.getContext('2d');
 let G = null, cell = 40, DPR = 1, parts = [], raf = 0;
 const ease = (t) => t * t;
 
 function startLevel(id) {
   const L = levels.find((l) => l.id === id); if (!L) return;
-  const arrows = L.arrows.map((a, i) => ({ ...a, i, anim: null, gone: false, path: buildPath(a, L) }));
+  const arrows = L.arrows.map((a, i) => ({ ...a, i, anim: null, gone: false, path: buildPath(a, L) })); colorArrows(arrows);
   G = { L, arrows, alive: new Set(arrows.map((a) => a.i)), hearts: 3, hints: 3, over: false, hint: null, hintUntil: 0, shake: 0, flash: null, total: arrows.length };
   $('#gLv').textContent = `Level ${id}`;
   $('#tip').textContent = id <= 3 ? 'Tap an arrow to slide it out the way its head points. If something is in the way you lose a heart. Pinch to zoom, drag to move.' : '';
@@ -189,7 +209,7 @@ function draw(now) {
   const sliding = [], idle = [];
   for (const a of G.arrows) { if (a.gone) continue; (a.anim ? sliding : idle).push(a); }
   for (const a of idle) {
-    let o = {}; if (G.hint === a.i && G.hintUntil > now) { o.glow = true; o.color = HINT; o.thick = 2; }
+    let o = { color: arrowColor(a) }; if (G.hint === a.i && G.hintUntil > now) { o.glow = true; o.color = HINT; o.thick = 2; }
     if (G.flash && G.flash.i === a.i && G.flash.until > now) { o.color = BAD; o.thick = 1.8; }
     let off = 0; if (o.glow) off = 0; ctx.save(); if (G.hint === a.i && G.hintUntil > now) { const s = 1 + Math.sin(now / 110) * 0.05; const [cx, cy] = toCanvas(a.cells[a.cells.length - 1][1], a.cells[a.cells.length - 1][0]); ctx.translate(cx, cy); ctx.scale(s, s); ctx.translate(-cx, -cy); }
     if (G.flash && G.flash.i === a.i && G.flash.until > now) ctx.translate(Math.sin(now / 22) * cell * 0.07, 0);
@@ -199,7 +219,7 @@ function draw(now) {
     const an = a.anim, t = (now - an.t0) / 1000; let d, alpha = 1, jx = 0, jy = 0;
     if (an.type === 'slide') { d = Math.min(a.path.maxD, 150 * t * t + 6 * t); if (!an.popped && d > a.path.ray + 0.2) { an.popped = true; burst(a, 'exit'); sfx.pop(); } if (d >= a.path.maxD) { a.gone = true; a.anim = null; checkWin(); continue; } }
     else { const T = 0.34, k = Math.min(1, t / T), gap = an.gap; const reach = Math.min(gap + 0.12, a.path.ray + 0.1); d = reach * Math.sin((k * Math.PI) / (k < 0.5 ? 1 : 1)) * (k < 0.5 ? 1 : 1); d = k < 0.5 ? reach * (1 - (1 - k * 2) ** 2) : reach * (1 - ((k - 0.5) * 2) ** 2 * 0 - (k - 0.5) * 2); if (!an.hit && k >= 0.5) { an.hit = true; sfx.bump(); burst(a, 'bump', an); G.shake = now + 300; G.flash = { i: an.by, until: now + 500 }; } const sh = k >= 0.5 ? Math.sin(t * 90) * cell * 0.06 * (1 - k) : 0; const dv = DIRS[a.dir]; jx = -dv[0] * sh; jy = dv[1] * sh; if (t > 0.6) { a.anim = null; continue; } }
-    ctx.save(); ctx.translate(jx, jy); const red = an.type === 'bump' && t > 0.15 && t < 0.55; drawArrow(ctx, a.path, Math.max(0, d), a, { alpha, color: red ? BAD : INK, thick: red ? 1.8 : 1 }); ctx.restore();
+    ctx.save(); ctx.translate(jx, jy); const red = an.type === 'bump' && t > 0.15 && t < 0.55; drawArrow(ctx, a.path, Math.max(0, d), a, { alpha, color: red ? BAD : arrowColor(a), thick: red ? 1.8 : 1 }); ctx.restore();
   }
   if (sx) ctx.restore();
 }
@@ -208,7 +228,7 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w
 /* particles in page space */
 function burst(a, kind, an) {
   const head = a.cells[a.cells.length - 1]; const dv = DIRS[a.dir];
-  let bx, by, n = 14, col = '#2b3a67';
+  let bx, by, n = 14, col = arrowColor(a);
   if (kind === 'exit') { const k = a.path.ray + 0.5; bx = head[1] + 0.5 + dv[1] * k; by = head[0] + 0.5 + dv[0] * k; } else { const k = an.gap + 0.5; bx = head[1] + 0.5 + dv[1] * k; by = head[0] + 0.5 + dv[0] * k; col = '#ff4d6d'; n = 10; }
   const [x, y] = w2p((bx + 0.5) * cell, (by + 0.5) * cell);
   for (let i = 0; i < n; i++) { const ang = Math.random() * 7, sp = 80 + Math.random() * 220; parts.push({ x, y, vx: Math.cos(ang) * sp + dv[1] * 80, vy: Math.sin(ang) * sp + dv[0] * 80, life: 0.6 + Math.random() * 0.4, age: 0, r: 2 + Math.random() * 4, col, star: kind === 'exit' && i % 3 === 0 }); }
@@ -308,5 +328,8 @@ window.__arrow = {
   isFree: (i) => blocker(G.L, i, G.alive).by === -1,
   nextFree: () => { const o = occupancy(G.L, G.alive); return [...G.alive].find((i) => blocker(G.L, i, G.alive, o).by === -1); },
   blocked: () => { const o = occupancy(G.L, G.alive); return [...G.alive].find((i) => blocker(G.L, i, G.alive, o).by !== -1); },
+  colorful: () => colorful,
+  colors: () => (G ? G.arrows.map((a) => a.color) : []),
+
 };
 show('menu'); loop();
